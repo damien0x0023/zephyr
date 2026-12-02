@@ -43,6 +43,27 @@ entry:
 	.align 2
 
 start:
+		/*
+		 * Profiling marker: this is the first instruction executed out of the
+		 * MCUboot image (entry at 0x20000000 only contains "j start"), so PA2
+		 * rising edge marks "power-on + boot ROM time -> MCUboot code start".
+		 * PA2 = led1 (green LED), PA3/PA4 are left untouched.
+		 * GPIO base 0x80140c00, port A offsets:
+		 *   0x02 oen      (bit 2: 1 = output disabled)
+		 *   0x04 out_set  (write bit 2 -> drive high)
+		 *   0x06 actas_gpio
+		 * Only t0/t1/t2 are touched, all of them are reloaded right below.
+		 */
+		li    t0, 0x80140c00
+		li    t1, 0x04
+		sb    t1, 0x04(t0)              /* preload output data high (no edge yet) */
+		lbu   t2, 0x06(t0)              /* enable GPIO function of PA2 */
+		or    t2, t2, t1
+		sb    t2, 0x06(t0)
+		lbu   t2, 0x02(t0)              /* clear oen bit2 -> enable output */
+		andi  t2, t2, -5
+		sb    t2, 0x02(t0)              /* PA2 rises here */
+
 	/*Initialize D25 ILM DLM Size */
 	lui    t0 , 0x80141
 	li     t1 , _DRAM_SIZE
