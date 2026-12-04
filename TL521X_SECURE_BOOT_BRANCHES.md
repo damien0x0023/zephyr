@@ -29,7 +29,7 @@ Matter worktree 的 submodule 内容通过 symlink 指向主工作树
 | mcuboot | `ce0da85c` | `a530f1b3` | `efa5707a` 并行 ECDSA 验签 draft；`a530f1b3` 单槽 debug 配置 |
 | hal_telink | `8fcecd7` | `3b594b9` | `14920dd` 并行 verify helper；`3b594b9` 并行验签主循环喂 32K watchdog |
 | telink_ble_sdk | `71193c3` | `71193c3` | 基线已包含 efuse API，无额外提交 |
-| connectedhomeip / tl_matter | `dev-tlk_v1.6.1` @ `35c28a170dc` | `69280af1a8e` | `b5cee123860` overlay 转发；`58305fb2d55` EVK40D overlay；`3e4a412827e` ECDSA + parallel verify；`69280af1a8e` RDI 使能 |
+| connectedhomeip / tl_matter | `dev-tlk_v1.6.1` @ `35c28a170dc` | `01433f2fc9d` | `b5cee123860` overlay 转发；`58305fb2d55` EVK40D overlay；`3e4a412827e` ECDSA + parallel verify；`69280af1a8e` RDI 使能；`01433f2fc9d` 可关闭 Thread prescan |
 
 > 测试私钥 `ecdsa_private_key.pem` 只保留在本地 mcuboot worktree，**未提交**到分支。
 
@@ -103,7 +103,7 @@ export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 
 - 目录：`internal/secureboot/TL521X/test_firmware_20261204/`
 - zip：`internal/secureboot/TL521X/test_firmware_20261204.zip`
-- zip SHA-256：`2e379ba437e47bdcad55d75c0def1f24fce2bfb87bb5f680cbe867dfc2d6d337`
+- zip SHA-256：`510cdad521cb45542cc52c637a54a6a3e9ae087208844476be7670ab8824ef67`
 - 内容：
   - `4mb_lighting/`：4 MB EVK40D lighting-app，RDI 已开
   - `2mb_lightswitch/`：2 MB EVK64D light-switch-app，RDI、LZMA、OTA
@@ -117,3 +117,10 @@ export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
   - eFuse 213 全 0，`CHIP_ID:aa1200000000000000000055`；
   - boot flag `0x55`：Matter 启动，VID `0xFFF2` / PID `0x8001` / PIN `12104939` / Discriminator `1338`；
   - boot flag `0xFF`：Zigbee 启动（`start adr is 201b0000`）。
+- 原固件 Thread prescan 扫描到外部 `otzb` 网络时，openthread 线程在 `Mac::Frame::FindPayloadIndex` 崩溃，
+  BLE 广播被 prescan 推迟，nRF Connect 看不到设备。启用 `CONFIG_CHIP_DISABLE_THREAD_PRESCAN=y` 后：
+  ```text
+  Thread prescan disabled; starting BLE directly
+  CHIPoBLE advertising started
+  ```
+  BLE 广播恢复正常。
