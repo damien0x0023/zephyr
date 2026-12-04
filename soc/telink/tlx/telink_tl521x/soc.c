@@ -197,8 +197,15 @@ void soc_early_init_hook(void)
 	 * to avoid lpd block mspi ,should open 32k wd.
 	 */
 	wd_32k_stop();
+#if defined(CONFIG_MCUBOOT)
+	/* Large Matter+Zigbee images (e.g. 1.9 MB) need more time for the
+	 * hardware parallel SHA/ECDSA verification before jumping to the app.
+	 */
+	wd_32k_set_interval_ms(120000);
+#else
 	/*  in zephyr with BT, max sleep time is about 23s*/
 	wd_32k_set_interval_ms(30000);
+#endif
 	wd_32k_start();
 
 	/* MCU deep retention wakeUp */
