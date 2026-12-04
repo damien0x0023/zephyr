@@ -25,9 +25,9 @@ Matter worktree 的 submodule 内容通过 symlink 指向主工作树
 
 | 仓库 | 基线 | 分支 HEAD | 说明 |
 |---|---|---|---|
-| zephyr | `dev-tlk_v4.1` @ `aa2b36d8f64` | `64f826fee41` + 本说明提交 | `abd716debe2` DVDD/PLL + 32k cal；`64f826fee41` PA2 debug marker |
+| zephyr | `dev-tlk_v4.1` @ `aa2b36d8f64` | `98c5739259b` + 本说明提交 | `abd716debe2` DVDD/PLL + 32k cal；`64f826fee41` PA2 debug marker；`98c5739259b` MCUboot 大镜像 32K watchdog 120 s |
 | mcuboot | `ce0da85c` | `a530f1b3` | `efa5707a` 并行 ECDSA 验签 draft；`a530f1b3` 单槽 debug 配置 |
-| hal_telink | `8fcecd7` | `14920dd` | 并行 SHA/ECDSA verify helper |
+| hal_telink | `8fcecd7` | `3b594b9` | `14920dd` 并行 verify helper；`3b594b9` 并行验签主循环喂 32K watchdog |
 | telink_ble_sdk | `71193c3` | `71193c3` | 基线已包含 efuse API，无额外提交 |
 | connectedhomeip / tl_matter | `dev-tlk_v1.6.1` @ `35c28a170dc` | `69280af1a8e` | `b5cee123860` overlay 转发；`58305fb2d55` EVK40D overlay；`3e4a412827e` ECDSA + parallel verify；`69280af1a8e` RDI 使能 |
 
@@ -103,7 +103,7 @@ export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 
 - 目录：`internal/secureboot/TL521X/test_firmware_20261204/`
 - zip：`internal/secureboot/TL521X/test_firmware_20261204.zip`
-- zip SHA-256：`c0173fe6e27fec7b714f109d276c81bd69f741220969c5815a6d7bc89279b104`
+- zip SHA-256：`2e379ba437e47bdcad55d75c0def1f24fce2bfb87bb5f680cbe867dfc2d6d337`
 - 内容：
   - `4mb_lighting/`：4 MB EVK40D lighting-app，RDI 已开
   - `2mb_lightswitch/`：2 MB EVK64D light-switch-app，RDI、LZMA、OTA
@@ -112,3 +112,8 @@ export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
   - `zigbee/Zigbee-SampleDemo.bin`：4 MB dual-mode 使用的 Zigbee 固件
   - `keys/ecdsa_public_key.pem`：MCUboot / App 签名公钥（私钥未包含）
 - 三个目标均确认 `CHIP_ENABLE_ROTATING_DEVICE_ID=1`，`imgtool verify` 通过。
+- 4 MB dual-mode 的 MCUboot 使用**软件验签**（`CONFIG_BOOT_TELINK_PARALLEL_VERIFY=n`）：1.9 MB Matter+Zigbee 镜像在硬件并行验签下会被 32K watchdog 反复复位（~32 s）。包内 `mcuboot.bin` 为 56,707 B，`merged.bin` 已按软件验签 MCUboot 重新生成。
+- 实板（TL5218C socket + TLSR9268N）验证：
+  - eFuse 213 全 0，`CHIP_ID:aa1200000000000000000055`；
+  - boot flag `0x55`：Matter 启动，VID `0xFFF2` / PID `0x8001` / PIN `12104939` / Discriminator `1338`；
+  - boot flag `0xFF`：Zigbee 启动（`start adr is 201b0000`）。
