@@ -29,7 +29,7 @@ Matter worktree 的 submodule 内容通过 symlink 指向主工作树
 | mcuboot | `ce0da85c` | `a530f1b3` | `efa5707a` 并行 ECDSA 验签 draft；`a530f1b3` 单槽 debug 配置 |
 | hal_telink | `8fcecd7` | `14920dd` | 并行 SHA/ECDSA verify helper |
 | telink_ble_sdk | `71193c3` | `71193c3` | 基线已包含 efuse API，无额外提交 |
-| connectedhomeip / tl_matter | `dev-tlk_v1.6.1` @ `35c28a170dc` | `3e4a412827e` | `b5cee123860` overlay 转发；`58305fb2d55` EVK40D overlay；`3e4a412827e` ECDSA + parallel verify |
+| connectedhomeip / tl_matter | `dev-tlk_v1.6.1` @ `35c28a170dc` | `69280af1a8e` | `b5cee123860` overlay 转发；`58305fb2d55` EVK40D overlay；`3e4a412827e` ECDSA + parallel verify；`69280af1a8e` RDI 使能 |
 
 > 测试私钥 `ecdsa_private_key.pem` 只保留在本地 mcuboot worktree，**未提交**到分支。
 
@@ -98,3 +98,17 @@ export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 - 测试私钥未提交；复现时需要本地准备 `bootloader/mcuboot/ecdsa_private_key.pem`。
 - `connectedhomeip` 分支推送如果遇到 GitHub SSH 连接问题，可在网络恢复后重试或从其他机器推送。
 - eFuse readback / Secure Boot / Secure Debug 实板验证待 socket 板和更新版 BDT 到位后执行。
+
+## 6. RDI 测试固件包（2026-12-04）
+
+- 目录：`internal/secureboot/TL521X/test_firmware_20261204/`
+- zip：`internal/secureboot/TL521X/test_firmware_20261204.zip`
+- zip SHA-256：`c0173fe6e27fec7b714f109d276c81bd69f741220969c5815a6d7bc89279b104`
+- 内容：
+  - `4mb_lighting/`：4 MB EVK40D lighting-app，RDI 已开
+  - `2mb_lightswitch/`：2 MB EVK64D light-switch-app，RDI、LZMA、OTA
+  - `4mb_dual_mode/`：4 MB EVK40D Matter + Zigbee dual-mode，`merged.bin` 已合并 Zigbee @ `0x1B0000`
+  - `provisioning/4mb`、`provisioning/2mb`：factory data + DAC
+  - `zigbee/Zigbee-SampleDemo.bin`：4 MB dual-mode 使用的 Zigbee 固件
+  - `keys/ecdsa_public_key.pem`：MCUboot / App 签名公钥（私钥未包含）
+- 三个目标均确认 `CHIP_ENABLE_ROTATING_DEVICE_ID=1`，`imgtool verify` 通过。
