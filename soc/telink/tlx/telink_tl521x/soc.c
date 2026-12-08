@@ -152,6 +152,17 @@ void soc_early_init_hook(void)
 	gpio_shutdown(GPIO_ALL);
 #endif /* CONFIG_PM */
 
+	/*
+	 * PA2 profiling marker (green LED, led1): gpio_shutdown(GPIO_ALL)
+	 * releases every port-A pad to high-Z and drops the level driven by
+	 * the first instruction in start.S. Re-drive PA2 here so the marker
+	 * stays high until MCUboot main() clears it. Applies to both the
+	 * MCUboot and the application build.
+	 */
+	reg_gpio_pa_out_set = 0x04;  /* PA2 output data = 1 (no edge yet) */
+	reg_gpio_pa_gpio   |= 0x04;  /* PA2 function = GPIO */
+	reg_gpio_pa_oen    &= ~0x04; /* PA2 output enabled -> drives high */
+
 	/* SWS: 1M = low power, 10K = more robust; use 10K if SWire is unstable. */
 	gpio_set_up_down_res(GPIO_SWS, GPIO_PIN_PULLUP_1M);
 
