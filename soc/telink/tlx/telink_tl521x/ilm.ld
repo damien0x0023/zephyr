@@ -57,6 +57,20 @@ SECTION_DATA_PROLOGUE(ram_code,,)
 	*(".ram_code.*")
 	*(.ram_code_ble)
 	*(".ram_code_ble.*")
+#if defined(CONFIG_MCUBOOT) && defined(CONFIG_SOC_SERIES_RISCV_TELINK_TL521X)
+	/* 实验：MCUboot 整包搬到 RAM（.init 里的启动拷贝循环负责搬这一段） */
+	. = ALIGN(4);
+	*(.text)
+	*(".text.*")
+	*(.gnu.linkonce.t.*)
+	. = ALIGN(4);
+	*(.srodata)
+	*(".srodata.*")
+	*(.rodata)
+	*(".rodata.*")
+	*(.gnu.linkonce.r.*)
+	*(.sdata2 .sdata2.* .gnu.linkonce.s2.*)
+#endif
 
 	PROVIDE (_RAMCODE_VMA_END = .);
 	PROVIDE (_RAMCODE_VMA_START = ADDR(ram_code));
