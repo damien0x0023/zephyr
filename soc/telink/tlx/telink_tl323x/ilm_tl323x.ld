@@ -63,6 +63,21 @@ SECTION_DATA_PROLOGUE(ram_code,,)
 	*(.ram_code_ble)
 	*(".ram_code_ble.*")
 
+	. = ALIGN(4);
+#if defined(CONFIG_MCUBOOT) && defined(CONFIG_BOOT_TELINK_PARALLEL_VERIFY)
+	/* Parallel verification stops MSPI XIP while the DMA/HASH/PKE engines
+	 * run, so every function and constant reached in that window must
+	 * execute from SRAM. The Telink peripheral library is LTO IR, which the
+	 * linker plugin folds into a single .text per partition, so the whole
+	 * partition is moved here. The libc mem* routines are reached through
+	 * memcpy_/memset_/memcmp_ and must move as well.
+	 */
+	*ltrans*.o(.text* .rodata* .srodata*)
+	*(.text.memcpy) *(.text.memset) *(.text.memcmp) *(.text.memmove)
+	*(.text.*memcpy*) *(.text.*memset*) *(.text.*memcmp*) *(.text.*memmove*)
+	*(.rodata.memcpy*) *(.rodata.memset*) *(.rodata.memcmp*)
+	. = ALIGN(4);
+#endif
 	PROVIDE (_RAMCODE_VMA_END = .);
 	PROVIDE (_RAMCODE_VMA_START = ADDR(ram_code));
 	PROVIDE (_RAMCODE_LMA_START = LOADADDR(ram_code));
@@ -74,3 +89,25 @@ SECTION_DATA_PROLOGUE(noinit_ilm, (NOLOAD),)
 	*(.noinit)
 	*(".noinit.*")
 } GROUP_DATA_LINK_IN(TELINK_RAM_REGION, TELINK_RAM_REGION)
+
+#if defined(CONFIG_MCUBOOT) && defined(CONFIG_BOOT_TELINK_PARALLEL_VERIFY)
+/* With parallel verification the RISC-V arch linker no longer places
+ * .text/.rodata in the regular ROM sections; it expects the SoC fragment to
+ * take them. The verification window lives in ram_code, so keep the rest of
+ * the image in flash through an explicit section.
+ */
+SECTION_PROLOGUE(text_rest,,)
+{
+	. = ALIGN(4);
+	*(.text)
+	*(".text.*")
+	*(.gnu.linkonce.t.*)
+	. = ALIGN(4);
+	*(.srodata)
+	*(".srodata.*")
+	*(.rodata)
+	*(".rodata.*")
+	*(.gnu.linkonce.r.*)
+	*(.sdata2 .sdata2.* .gnu.linkonce.s2.*)
+} GROUP_LINK_IN(ROMABLE_REGION)
+#endif
