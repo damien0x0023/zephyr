@@ -4,9 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#if (CONFIG_IEEE802154_TLX_BLE_COEXIST && !CONFIG_MCUBOOT) || CONFIG_MCUBOOT
-	/* Concurrent BLE + 802.15.4 application image and the MCUboot image
-	 * with parallel verification use the whole 160 KB SRAM
+#if (CONFIG_IEEE802154_TLX_BLE_COEXIST && !CONFIG_MCUBOOT) || CONFIG_MCUBOOT || \
+    CONFIG_TELINK_TL323X_UNIFIED_SRAM
+	/* Concurrent BLE + 802.15.4 application image, the MCUboot image with
+	 * parallel verification and images that opt in via
+	 * TELINK_TL323X_UNIFIED_SRAM use the whole 160 KB SRAM
 	 * (0x68000..0x90000) as one contiguous region. SRAM_SIZE is set to
 	 * 160 KB for these configurations, so RAMABLE_REGION covers the full
 	 * range and RAM_ILM_N is unused.

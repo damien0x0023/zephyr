@@ -149,4 +149,17 @@ config MCUBOOT_START_OFFSET
 		Keep it at 0 for the normal MCUBoot flow.
 		Set it to 0x5000 when software secure boot is used.
 
+config TELINK_TL323X_UNIFIED_SRAM
+	bool "Use the unified 160 KB SRAM region"
+	help
+	  TL323x splits its SRAM into a 96 KB region (0x68000..0x80000)
+	  and a 64 KB region (0x80000..0x90000). Enable this option to use
+	  the whole 160 KB as one contiguous RAM region, without the
+	  RAM_ILM_N split.
+
+	  The concurrent BLE + 802.15.4 image and the MCUboot image with
+	  parallel verification already select this layout implicitly.
+	  This option lets other images opt in as well. It does not change
+	  the retention behaviour of either region.
+
 endif # SOC_SERIES_RISCV_TELINK_TL323X

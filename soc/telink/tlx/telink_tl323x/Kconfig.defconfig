@@ -36,10 +36,11 @@ config FLASH
 config FLASH_HAS_EXPLICIT_ERASE
 	default y
 
-# Concurrent BLE + 802.15.4 and the MCUboot image with parallel verification
-# use one contiguous 160 KB SRAM region on TL323x.
+# Concurrent BLE + 802.15.4, the MCUboot image with parallel verification and
+# images that opt in via TELINK_TL323X_UNIFIED_SRAM use one contiguous
+# 160 KB SRAM region on TL323x.
 config SRAM_SIZE
-	default 160 if (IEEE802154_TLX_BLE_COEXIST && !MCUBOOT) || MCUBOOT
+	default 160 if (IEEE802154_TLX_BLE_COEXIST && !MCUBOOT) || MCUBOOT || TELINK_TL323X_UNIFIED_SRAM
 
 config STACK_SENTINEL
 	default y
