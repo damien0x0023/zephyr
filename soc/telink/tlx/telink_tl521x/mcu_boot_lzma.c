@@ -9,6 +9,14 @@
 #include "bootutil/bootutil_log.h"
 #include "liblzma/api/lzma.h"
 
+#if defined(MCUBOOT_ENC_IMAGES)
+#include "bootutil/enc_key.h"
+
+/* Encryption state for the compressed secondary image, decrypted chunk by
+ * chunk before it is handed to the LZMA decoder. */
+static struct enc_key_data enc_state[BOOT_NUM_SLOTS];
+#endif
+
 BOOT_LOG_MODULE_DECLARE(mcuboot);
 
 #if BOOT_MAX_ALIGN > 1024
@@ -41,6 +49,7 @@ int boot_perform_update_hook(int img_index, struct image_header *img_head,
 	uint32_t bytes_copied = 0;
 	uint32_t bytes_written = 0;
 	lzma_ret rc_lzma;
+	bool encrypted = IS_ENCRYPTED(img_head);
 
 	static lzma_options_lzma options;
 
@@ -48,6 +57,17 @@ int boot_perform_update_hook(int img_index, struct image_header *img_head,
 	static lzma_stream strm = LZMA_STREAM_INIT;
 
 	BOOT_LOG_INF("Image upgrade compressed secondary slot -> primary slot");
+
+#if defined(MCUBOOT_ENC_IMAGES)
+	if (encrypted) {
+		rc = boot_enc_load_from_area(enc_state, BOOT_SECONDARY_SLOT,
+					     img_head, area);
+		if (rc < 0) {
+			BOOT_LOG_ERR("Failed to load encryption key: %d", rc);
+			return rc;
+		}
+	}
+#endif
 
 	while (bytes_copied < img_size) {
 		if (img_size - bytes_copied > sizeof(buf_in)) {
@@ -58,6 +78,25 @@ int boot_perform_update_hook(int img_index, struct image_header *img_head,
 
 		rc = flash_area_read(area, bytes_copied, buf_in, chunk_sz_in);
 		assert(rc == 0);
+
+#if defined(MCUBOOT_ENC_IMAGES)
+		/* The payload of an encrypted image is ciphertext; decrypt it
+		 * before it reaches the LZMA decoder. The image header itself
+		 * is never encrypted. */
+		if (encrypted) {
+			if (bytes_copied == 0) {
+				boot_enc_decrypt(enc_state, BOOT_SECONDARY_SLOT, 0,
+						 chunk_sz_in - img_head->ih_hdr_size, 0,
+						 buf_in + img_head->ih_hdr_size);
+			} else {
+				uint32_t payload_off = bytes_copied - img_head->ih_hdr_size;
+
+				boot_enc_decrypt(enc_state, BOOT_SECONDARY_SLOT,
+						 payload_off, chunk_sz_in,
+						 payload_off & 0xf, buf_in);
+			}
+		}
+#endif
 
 		if (bytes_copied == 0) {
 			/* Set up the options (lc, lp, pb, dictionary size) and LZMA filter chain */
